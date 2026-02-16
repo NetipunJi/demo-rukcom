@@ -41,10 +41,10 @@ export class UsersService {
   async update(id: string, updateUserDto: UpdateUserDto): Promise<User> {
     await this.findOne(id); // Verify user exists
 
-    const updateData: any = { ...updateUserDto };
+    const updateData: Partial<User> = { ...updateUserDto };
     if (updateUserDto.password) {
       updateData.passwordHash = await bcrypt.hash(updateUserDto.password, 10);
-      delete updateData.password;
+      delete (updateData as { password?: string }).password;
     }
 
     await this.usersRepository.update(id, updateData);
