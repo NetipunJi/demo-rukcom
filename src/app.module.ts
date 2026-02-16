@@ -1,8 +1,13 @@
 import { Module } from '@nestjs/common';
+import { TypeOrmModule } from '@nestjs/typeorm';
 import { LoggerModule } from './common/logger/logger.module';
+import { databaseConfig } from './config/database.config';
 
 @Module({
-  imports: [LoggerModule],
+  imports: [
+    LoggerModule,
+    TypeOrmModule.forRoot(databaseConfig()),
+  ],
   controllers: [],
   providers: [],
 })
