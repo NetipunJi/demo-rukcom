@@ -21,7 +21,8 @@
     "test:e2e": "jest --config ./test/jest-e2e.json",
     "migration:generate": "typeorm migration:generate -d src/config/typeorm.config.ts",
     "migration:run": "typeorm migration:run -d src/config/typeorm.config.ts",
-    "migration:revert": "typeorm migration:revert -d src/config/typeorm.config.ts"
+    "migration:revert": "typeorm migration:revert -d src/config/typeorm.config.ts",
+    "prepare": "husky"
   },
   "keywords": [],
   "author": "",
