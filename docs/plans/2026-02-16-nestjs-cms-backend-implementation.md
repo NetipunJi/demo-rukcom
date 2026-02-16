@@ -6,7 +6,7 @@
 
 **Architecture:** Clean modular monolith with NestJS modules for auth, users, content, workflow, media, search, and background jobs. PostgreSQL for persistence, Redis for caching, RabbitMQ for async jobs, Elasticsearch for search.
 
-**Tech Stack:** NestJS, TypeORM, PostgreSQL, Redis, RabbitMQ, Elasticsearch, Pino, Jest, Docker, Kubernetes
+**Tech Stack:** NestJS, TypeORM, PostgreSQL 17, Redis 7.4, RabbitMQ 3.13, Elasticsearch 8.15, Pino, Jest, Docker, Kubernetes, Node.js 24 LTS
 
 ---
 
@@ -27,7 +27,7 @@
 
 Run:
 ```bash
-node --version  # Ensure v20+
+node --version  # Ensure v24+ (LTS)
 npm init -y
 ```
 
@@ -37,8 +37,8 @@ Expected: `package.json` created
 
 Run:
 ```bash
-npm install @nestjs/common@^10.0.0 @nestjs/core@^10.0.0 @nestjs/platform-express@^10.0.0 reflect-metadata@^0.1.13 rxjs@^7.8.1
-npm install -D @nestjs/cli@^10.0.0 @nestjs/schematics@^10.0.0 @nestjs/testing@^10.0.0 @types/express@^4.17.17 @types/node@^20.0.0 typescript@^5.1.3 ts-node@^10.9.1
+npm install @nestjs/common@^10.0.0 @nestjs/core@^10.0.0 @nestjs/platform-express@^10.0.0 reflect-metadata@^0.2.2 rxjs@^7.8.1
+npm install -D @nestjs/cli@^10.0.0 @nestjs/schematics@^10.0.0 @nestjs/testing@^10.0.0 @types/express@^5.0.0 @types/node@^24.0.0 typescript@^5.7.0 ts-node@^10.9.2
 ```
 
 Expected: Dependencies installed
@@ -87,7 +87,7 @@ Create `tsconfig.json`:
 
 Create `.nvmrc`:
 ```
-20
+24
 ```
 
 Create `.gitignore`:
@@ -515,7 +515,7 @@ version: '3.8'
 
 services:
   postgres:
-    image: postgres:16-alpine
+    image: postgres:17-alpine
     container_name: cms-postgres
     environment:
       POSTGRES_DB: cms_dev
@@ -532,7 +532,7 @@ services:
       retries: 5
 
   redis:
-    image: redis:7-alpine
+    image: redis:7.4-alpine
     container_name: cms-redis
     ports:
       - "6379:6379"
@@ -543,7 +543,7 @@ services:
       retries: 5
 
   rabbitmq:
-    image: rabbitmq:3-management-alpine
+    image: rabbitmq:3.13-management-alpine
     container_name: cms-rabbitmq
     ports:
       - "5672:5672"
@@ -558,7 +558,7 @@ services:
       retries: 5
 
   elasticsearch:
-    image: elasticsearch:8.11.0
+    image: elasticsearch:8.15.0
     container_name: cms-elasticsearch
     environment:
       - discovery.type=single-node

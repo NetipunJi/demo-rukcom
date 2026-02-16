@@ -22,14 +22,14 @@ Enterprise content management system with complex publishing workflow, built on 
 
 ## Technology Stack
 
-- **Framework:** NestJS (Node.js)
-- **ORM:** TypeORM with PostgreSQL 16
+- **Framework:** NestJS (Node.js 24 LTS)
+- **ORM:** TypeORM with PostgreSQL 17
 - **Logging:** Pino (structured JSON logs)
 - **Testing:** Jest (unit, integration, e2e)
-- **Cache:** Redis 7
-- **Message Queue:** RabbitMQ 3
+- **Cache:** Redis 7.4
+- **Message Queue:** RabbitMQ 3.13
 - **File Storage:** RustFS (high-performance distributed file system)
-- **Search:** Elasticsearch 8 (or MeiliSearch alternative)
+- **Search:** Elasticsearch 8.15 (or MeiliSearch alternative)
 - **Deployment:** Kubernetes (self-hosted)
 - **CI/CD:** GitHub Actions
 
@@ -812,7 +812,7 @@ describe('Content Publishing Flow (e2e)', () => {
 **Multi-Stage Dockerfile:**
 ```dockerfile
 # Build stage
-FROM node:20-alpine AS builder
+FROM node:24-alpine AS builder
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci
@@ -820,7 +820,7 @@ COPY . .
 RUN npm run build
 
 # Production stage
-FROM node:20-alpine
+FROM node:24-alpine
 WORKDIR /app
 COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/node_modules ./node_modules
@@ -848,7 +848,7 @@ services:
       - elasticsearch
 
   postgres:
-    image: postgres:16-alpine
+    image: postgres:17-alpine
     environment:
       POSTGRES_DB: cms_dev
       POSTGRES_USER: cms
@@ -857,14 +857,14 @@ services:
       - postgres_data:/var/lib/postgresql/data
 
   redis:
-    image: redis:7-alpine
+    image: redis:7.4-alpine
 
   rabbitmq:
-    image: rabbitmq:3-management-alpine
+    image: rabbitmq:3.13-management-alpine
     ports: ["5672:5672", "15672:15672"]
 
   elasticsearch:
-    image: elasticsearch:8.11.0
+    image: elasticsearch:8.15.0
     environment:
       - discovery.type=single-node
       - xpack.security.enabled=false
@@ -991,7 +991,7 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:16-alpine
+        image: postgres:17-alpine
         env:
           POSTGRES_DB: cms_test
           POSTGRES_USER: test
@@ -1000,7 +1000,7 @@ jobs:
           --health-cmd pg_isready
           --health-interval 10s
       redis:
-        image: redis:7-alpine
+        image: redis:7.4-alpine
 
     steps:
       - uses: actions/checkout@v4
@@ -1008,7 +1008,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '24'
           cache: 'npm'
 
       - name: Install dependencies
