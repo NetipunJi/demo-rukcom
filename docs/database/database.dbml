@@ -1,0 +1,461 @@
+// NestJS CMS Database Schema
+// Version: 1.0.0
+// Database: PostgreSQL 17+
+// ORM: TypeORM 0.3.x
+
+Project cms_database {
+  database_type: 'PostgreSQL'
+  Note: '''
+    NestJS CMS Database Schema
+
+    Enterprise content management system with workflow-based publishing,
+    JWT authentication, and role-based access control.
+
+    Features:
+    - UUID primary keys for distributed systems
+    - JSONB for flexible metadata
+    - Five-stage workflow state machine
+    - Immutable audit logging
+    - RustFS distributed file system integration
+    - Version history with rollback support
+
+    Tech Stack:
+    - PostgreSQL 17+
+    - TypeORM 0.3.x
+    - NestJS 11.x
+    - Node.js 24.x LTS
+  '''
+}
+
+// ==================== ENUMS ====================
+
+enum role_enum {
+  ADMIN [note: 'Full system access - user management, content approval, publishing']
+  EDITOR [note: 'Content creation and editing - can review others content']
+  VIEWER [note: 'Read-only access to published content']
+}
+
+enum content_status_enum {
+  DRAFT [note: 'Initial state - author working on content']
+  IN_REVIEW [note: 'Submitted for peer review']
+  APPROVED [note: 'Approved, ready for publishing']
+  SCHEDULED [note: 'Scheduled for future publishing']
+  PUBLISHED [note: 'Live and publicly accessible']
+}
+
+// ==================== TABLES ====================
+
+Table users {
+  id uuid [pk, not null, default: `gen_random_uuid()`, note: 'UUID primary key']
+  email varchar(255) [not null, unique, note: 'Lowercase email address for authentication']
+  password_hash varchar(255) [not null, note: 'bcrypt hashed password (rounds: 10)']
+  first_name varchar(100) [not null]
+  last_name varchar(100) [not null]
+  role role_enum [not null, note: 'RBAC role: ADMIN, EDITOR, or VIEWER']
+  is_active boolean [not null, default: true, note: 'Soft delete flag - deactivated users cannot login']
+  created_at timestamp [not null, default: `now()`]
+  updated_at timestamp [not null, default: `now()`]
+
+  indexes {
+    email [name: 'idx_users_email', note: 'Fast login lookups']
+    role [name: 'idx_users_role', note: 'Filter by role for admin user listings']
+    (is_active, role) [name: 'idx_users_active_role', note: 'Composite index for active user queries by role']
+  }
+
+  Note: '''
+    **User Authentication & Authorization**
+
+    Stores user accounts with role-based access control for JWT authentication.
+
+    **Features:**
+    - Email-based authentication with bcrypt password hashing
+    - Three roles: ADMIN (full access), EDITOR (content management), VIEWER (read-only)
+    - Soft delete via is_active flag
+    - Case-insensitive email (normalized to lowercase)
+
+    **Security:**
+    - Passwords hashed with bcrypt (10 rounds)
+    - JWT tokens issued on successful login (15min access, 7-day refresh)
+    - Refresh tokens stored in Redis with user mapping
+
+    **Performance:**
+    - Email index for fast login queries
+    - Composite index on (is_active, role) for admin panels
+  '''
+}
+
+Table content {
+  id uuid [pk, not null, default: `gen_random_uuid()`, note: 'UUID primary key']
+  title varchar(500) [not null, note: 'Article/document title']
+  slug varchar(500) [not null, unique, note: 'URL-friendly identifier (lowercase, hyphens, numbers only)']
+  body text [null, note: 'Main content body (markdown/HTML)']
+  metadata jsonb [not null, default: '{}', note: 'Flexible attributes: tags, category, SEO, custom fields']
+  status content_status_enum [not null, note: 'Workflow status: DRAFT → IN_REVIEW → APPROVED → SCHEDULED → PUBLISHED']
+  published_version_id uuid [null, note: 'Self-reference to the published version snapshot']
+  author_id uuid [not null, note: 'Content creator (required)']
+  reviewer_id uuid [null, note: 'User who reviewed the content']
+  approver_id uuid [null, note: 'User who approved the content']
+  scheduled_publish_at timestamp [null, note: 'Future timestamp for automatic publishing (when status = SCHEDULED)']
+  published_at timestamp [null, note: 'Actual publication timestamp']
+  created_at timestamp [not null, default: `now()`]
+  updated_at timestamp [not null, default: `now()`]
+
+  indexes {
+    slug [unique, name: 'idx_content_slug', note: 'Public URL lookups by slug']
+    status [name: 'idx_content_status', note: 'Filter by workflow status']
+    author_id [name: 'idx_content_author', note: 'User content listings']
+    published_at [name: 'idx_content_published_at', note: 'Chronological sorting for feeds']
+    metadata [type: gin, name: 'idx_content_metadata', note: 'GIN index for JSONB queries (tags, categories, etc.)']
+    (status, published_at) [name: 'idx_content_status_published', note: 'Composite for published content feeds ordered by date DESC']
+  }
+
+  Note: '''
+    **Content Management (Core Entity)**
+
+    Main entity for articles/documents with workflow-based publishing system.
+
+    **Workflow States:**
+    DRAFT → IN_REVIEW → APPROVED → SCHEDULED → PUBLISHED
+    - Draft: Author working on content
+    - In Review: Submitted for peer review
+    - Approved: Ready for publishing
+    - Scheduled: Queued for future publish
+    - Published: Live and publicly accessible
+
+    **Features:**
+    - Five-stage workflow with state machine validation
+    - JSONB metadata for flexible content attributes (tags, categories, SEO, custom fields)
+    - Version snapshots created on every workflow transition
+    - Scheduled publishing with cron automation
+    - Unique slug for SEO-friendly URLs
+
+    **JSONB Metadata Example:**
+    {
+      "tags": ["nodejs", "typescript"],
+      "category": "tutorial",
+      "seo": {
+        "description": "Learn NestJS fundamentals",
+        "keywords": ["nestjs", "backend"]
+      },
+      "custom_fields": {
+        "reading_time": "5 min"
+      }
+    }
+
+    **Business Rules:**
+    - Authors cannot approve their own content (reviewer_id ≠ author_id)
+    - Scheduled publish time must be in the future
+    - Only ADMIN can publish content
+    - Each workflow transition creates version snapshot
+
+    **Performance:**
+    - GIN index on metadata for efficient JSONB queries
+    - Composite index on (status, published_at) for feed queries
+    - Slug index for fast public URL lookups
+  '''
+}
+
+Table content_versions {
+  id uuid [pk, not null, default: `gen_random_uuid()`, note: 'UUID primary key']
+  content_id uuid [not null, note: 'Reference to parent content (CASCADE delete)']
+  version_number integer [not null, note: 'Sequential version number (1, 2, 3...)']
+  title varchar(500) [not null, note: 'Title at this version']
+  body text [null, note: 'Body content at this version']
+  metadata jsonb [not null, default: '{}', note: 'Metadata snapshot at this version']
+  snapshot jsonb [not null, note: 'Complete content snapshot (all fields) for rollback']
+  created_by uuid [not null, note: 'User who created this version']
+  created_at timestamp [not null, default: `now()`, note: 'Version creation timestamp']
+
+  indexes {
+    (content_id, version_number) [unique, name: 'idx_content_versions_unique', note: 'Unique constraint on content + version']
+    (content_id, created_at) [name: 'idx_versions_content_time', note: 'Chronological version history DESC']
+  }
+
+  Note: '''
+    **Content Version History (Immutable)**
+
+    Immutable version snapshots created on every workflow transition.
+    Supports rollback and audit trail for content changes.
+
+    **Features:**
+    - Immutable records (never updated, only created)
+    - Sequential version numbers per content item
+    - Complete snapshot in JSONB for full rollback capability
+    - Created on every workflow state transition
+
+    **Snapshot Structure:**
+    {
+      "title": "Article Title",
+      "body": "Full content...",
+      "metadata": {...},
+      "status": "APPROVED",
+      "author_id": "uuid",
+      "updated_at": "2026-02-16T10:30:00Z"
+    }
+
+    **Use Cases:**
+    - View content history timeline
+    - Compare versions (diff)
+    - Rollback to previous version (creates new DRAFT)
+    - Audit trail for compliance
+
+    **Performance:**
+    - Unique constraint prevents duplicate versions
+    - Index on (content_id, created_at DESC) for chronological listing
+  '''
+}
+
+Table media_files {
+  id uuid [pk, not null, default: `gen_random_uuid()`, note: 'UUID primary key']
+  filename varchar(255) [not null, note: 'System-generated unique filename']
+  original_filename varchar(255) [not null, note: 'Original filename from user upload']
+  mime_type varchar(100) [not null, note: 'MIME type (e.g., image/jpeg, application/pdf)']
+  size_bytes bigint [not null, note: 'File size in bytes']
+  rustfs_path varchar(500) [not null, note: 'Path in RustFS distributed file system']
+  rustfs_id varchar(255) [not null, note: 'RustFS unique file identifier']
+  uploaded_by uuid [not null, note: 'User who uploaded the file']
+  content_id uuid [null, note: 'Optional association with content (nullable for standalone files)']
+  created_at timestamp [not null, default: `now()`, note: 'Upload timestamp']
+
+  indexes {
+    content_id [name: 'idx_media_content', note: 'Content media listings']
+    uploaded_by [name: 'idx_media_uploader', note: 'User upload history']
+    (mime_type, created_at) [name: 'idx_media_type_date', note: 'Filter by file type with chronological order']
+  }
+
+  Note: '''
+    **Media File Management (RustFS Integration)**
+
+    Metadata for files stored in RustFS distributed file system.
+    Actual binary files stored externally in RustFS, only metadata in PostgreSQL.
+
+    **Features:**
+    - RustFS distributed file storage integration
+    - Metadata stored in PostgreSQL for fast queries
+    - Optional association with content items
+    - Tracks original filename and system-generated filename
+
+    **RustFS Integration:**
+    - rustfs_path: Location in distributed filesystem
+    - rustfs_id: Unique identifier for RustFS API operations
+    - Binary data NOT stored in PostgreSQL
+
+    **Workflow:**
+    1. Client uploads file via multipart/form-data
+    2. Server streams file to RustFS
+    3. RustFS returns file_id and path
+    4. Server stores metadata in media_files table
+    5. Returns media metadata to client
+
+    **Download Flow:**
+    1. Client requests GET /media/{id}/download
+    2. Server retrieves rustfs_path from database
+    3. Server streams file from RustFS
+    4. Binary stream returned to client
+
+    **Performance:**
+    - Index on content_id for content media galleries
+    - Index on uploaded_by for user upload history
+    - Composite index on (mime_type, created_at) for filtering
+  '''
+}
+
+Table workflow_transitions {
+  id uuid [pk, not null, default: `gen_random_uuid()`, note: 'UUID primary key']
+  content_id uuid [not null, note: 'Reference to content (CASCADE delete)']
+  from_status content_status_enum [not null, note: 'Previous workflow status']
+  to_status content_status_enum [not null, note: 'New workflow status']
+  performed_by uuid [not null, note: 'User who performed the transition']
+  comment text [null, note: 'Optional comment (required for rejections)']
+  created_at timestamp [not null, default: `now()`, note: 'Transition timestamp']
+
+  indexes {
+    (content_id, created_at) [name: 'idx_transitions_content_time', note: 'Chronological audit trail DESC']
+    performed_by [name: 'idx_transitions_user', note: 'User activity tracking']
+    to_status [name: 'idx_transitions_to_status', note: 'Status change reports and analytics']
+  }
+
+  Note: '''
+    **Workflow Transition Audit Log (Immutable)**
+
+    Immutable audit trail of all workflow state transitions for compliance and tracking.
+
+    **Features:**
+    - Immutable records (never updated or deleted independently)
+    - Tracks all workflow state changes
+    - Records user who performed transition
+    - Optional comment field (required for rejections)
+    - CASCADE delete with content (audit log tied to content lifecycle)
+
+    **Valid Transitions:**
+    - DRAFT → IN_REVIEW (submit for review)
+    - IN_REVIEW → APPROVED (approve content)
+    - IN_REVIEW → DRAFT (reject with comment)
+    - APPROVED → SCHEDULED (schedule for future)
+    - APPROVED → PUBLISHED (publish immediately)
+    - SCHEDULED → PUBLISHED (automated cron job)
+    - ANY → DRAFT (admin emergency rollback)
+
+    **Use Cases:**
+    - Compliance audit trail
+    - User activity tracking
+    - Workflow analytics
+    - Content history timeline
+    - Performance metrics (time in each state)
+
+    **Performance:**
+    - Composite index on (content_id, created_at DESC) for chronological history
+    - Index on performed_by for user activity reports
+    - Index on to_status for status change analytics
+  '''
+}
+
+// ==================== RELATIONSHIPS ====================
+
+// Content → Users (Author is required, cannot delete user with content)
+Ref: content.author_id > users.id [
+  delete: restrict,
+  note: '''
+    Author relationship (required).
+    Cannot delete user who has authored content.
+    Preserves content ownership for audit purposes.
+  '''
+]
+
+// Content → Users (Reviewer is optional, set null if user deleted)
+Ref: content.reviewer_id > users.id [
+  delete: set null,
+  note: '''
+    Reviewer relationship (optional).
+    Set to NULL if reviewer account deleted.
+    Workflow can continue without historical reviewer reference.
+  '''
+]
+
+// Content → Users (Approver is optional, set null if user deleted)
+Ref: content.approver_id > users.id [
+  delete: set null,
+  note: '''
+    Approver relationship (optional).
+    Set to NULL if approver account deleted.
+    Workflow can continue without historical approver reference.
+  '''
+]
+
+// Content → ContentVersions (Published version reference)
+Ref: content.published_version_id > content_versions.id [
+  delete: set null,
+  note: '''
+    Self-reference to published version snapshot.
+    Set to NULL if version deleted (rare edge case).
+    Helps quickly retrieve currently published content version.
+  '''
+]
+
+// ContentVersions → Content (Version belongs to content)
+Ref: content_versions.content_id > content.id [
+  delete: cascade,
+  note: '''
+    Version history tied to content lifecycle.
+    Delete all versions when parent content deleted.
+    Maintains referential integrity.
+  '''
+]
+
+// ContentVersions → Users (Creator of version)
+Ref: content_versions.created_by > users.id [
+  delete: restrict,
+  note: '''
+    Version creator reference (required).
+    Cannot delete user who created versions.
+    Preserves version history and audit trail.
+  '''
+]
+
+// MediaFiles → Users (Uploader reference)
+Ref: media_files.uploaded_by > users.id [
+  delete: restrict,
+  note: '''
+    Uploader reference (required).
+    Cannot delete user who uploaded files.
+    Tracks file ownership permanently for audit purposes.
+  '''
+]
+
+// MediaFiles → Content (Optional content association)
+Ref: media_files.content_id > content.id [
+  delete: set null,
+  note: '''
+    Optional content association.
+    Media can exist independently of content.
+    Set to NULL if associated content deleted.
+    Allows media reuse across multiple content items.
+  '''
+]
+
+// WorkflowTransitions → Content (Audit log for content)
+Ref: workflow_transitions.content_id > content.id [
+  delete: cascade,
+  note: '''
+    Audit log tied to content lifecycle.
+    Delete all transitions when parent content deleted.
+    Maintains audit trail consistency.
+  '''
+]
+
+// WorkflowTransitions → Users (User who performed transition)
+Ref: workflow_transitions.performed_by > users.id [
+  delete: restrict,
+  note: '''
+    User who performed workflow transition (required).
+    Cannot delete user who performed transitions.
+    Preserves complete audit trail for compliance.
+  '''
+]
+
+// ==================== TABLE GROUPS ====================
+
+TableGroup authentication {
+  users
+
+  Note: '''
+    Authentication & Authorization
+
+    User accounts with role-based access control.
+    Supports JWT authentication with refresh tokens.
+  '''
+}
+
+TableGroup content_management {
+  content
+  content_versions
+
+  Note: '''
+    Content Management System
+
+    Core CMS functionality with workflow-based publishing
+    and immutable version history for rollback support.
+  '''
+}
+
+TableGroup media_storage {
+  media_files
+
+  Note: '''
+    Media File Management
+
+    RustFS distributed file system integration.
+    Stores metadata in PostgreSQL, binaries in RustFS.
+  '''
+}
+
+TableGroup audit_logging {
+  workflow_transitions
+
+  Note: '''
+    Workflow Audit Trail
+
+    Immutable audit log of all workflow state transitions
+    for compliance and activity tracking.
+  '''
+}
