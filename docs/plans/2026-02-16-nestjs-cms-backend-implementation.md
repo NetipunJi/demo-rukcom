@@ -6,7 +6,7 @@
 
 **Architecture:** Clean modular monolith with NestJS modules for auth, users, content, workflow, media, search, and background jobs. PostgreSQL for persistence, Redis for caching, RabbitMQ for async jobs, Elasticsearch for search.
 
-**Tech Stack:** NestJS, TypeORM, PostgreSQL 17, Redis 7.4, RabbitMQ 3.13, Elasticsearch 8.15, Pino, Jest, Docker, Kubernetes, Node.js 24 LTS
+**Tech Stack:** NestJS 11, TypeORM, PostgreSQL 17, Redis 7.4, RabbitMQ 3.13, Elasticsearch 8.15, Pino 10, Jest 30, Docker, Kubernetes, Node.js 24 LTS
 
 ---
 
@@ -15,6 +15,7 @@
 ### Task 1: Initialize NestJS Project
 
 **Files:**
+
 - Create: `.nvmrc`
 - Create: `package.json`
 - Create: `tsconfig.json`
@@ -26,6 +27,7 @@
 **Step 1: Initialize Node.js project**
 
 Run:
+
 ```bash
 node --version  # Ensure v24+ (LTS)
 npm init -y
@@ -36,9 +38,10 @@ Expected: `package.json` created
 **Step 2: Install NestJS CLI and dependencies**
 
 Run:
+
 ```bash
-npm install @nestjs/common@^10.0.0 @nestjs/core@^10.0.0 @nestjs/platform-express@^10.0.0 reflect-metadata@^0.2.2 rxjs@^7.8.1
-npm install -D @nestjs/cli@^10.0.0 @nestjs/schematics@^10.0.0 @nestjs/testing@^10.0.0 @types/express@^5.0.0 @types/node@^24.0.0 typescript@^5.7.0 ts-node@^10.9.2
+npm install @nestjs/common@^11.1.0 @nestjs/core@^11.1.0 @nestjs/platform-express@^11.1.0 reflect-metadata@^0.2.2 rxjs@^7.8.1
+npm install -D @nestjs/cli@^11.0.0 @nestjs/schematics@^11.0.0 @nestjs/testing@^11.1.0 @types/express@^5.0.0 @types/node@^25.0.0 typescript@^5.9.0 ts-node@^10.9.2
 ```
 
 Expected: Dependencies installed
@@ -46,6 +49,7 @@ Expected: Dependencies installed
 **Step 3: Create NestJS configuration**
 
 Create `nest-cli.json`:
+
 ```json
 {
   "$schema": "https://json.schemastore.org/nest-cli",
@@ -58,6 +62,7 @@ Create `nest-cli.json`:
 ```
 
 Create `tsconfig.json`:
+
 ```json
 {
   "compilerOptions": {
@@ -86,11 +91,13 @@ Create `tsconfig.json`:
 ```
 
 Create `.nvmrc`:
+
 ```
 24
 ```
 
 Create `.gitignore`:
+
 ```
 # Dependencies
 node_modules/
@@ -126,6 +133,7 @@ coverage/
 **Step 4: Create basic NestJS application**
 
 Create `src/main.ts`:
+
 ```typescript
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
@@ -140,6 +148,7 @@ bootstrap();
 ```
 
 Create `src/app.module.ts`:
+
 ```typescript
 import { Module } from '@nestjs/common';
 
@@ -152,6 +161,7 @@ export class AppModule {}
 ```
 
 Create `.env.example`:
+
 ```env
 # Server
 NODE_ENV=development
@@ -191,6 +201,7 @@ ELASTICSEARCH_INDEX_PREFIX=cms_
 **Step 5: Add npm scripts**
 
 Update `package.json` scripts:
+
 ```json
 {
   "scripts": {
@@ -216,6 +227,7 @@ Update `package.json` scripts:
 **Step 6: Test the basic application**
 
 Run:
+
 ```bash
 npm run start:dev
 ```
@@ -227,12 +239,13 @@ Press Ctrl+C to stop.
 **Step 7: Commit**
 
 Run:
+
 ```bash
 git add .
 git commit -m "feat: initialize NestJS project with basic structure
 
-- Node.js v20 with TypeScript 5
-- NestJS v10 framework setup
+- Node.js v24 with TypeScript 5
+- NestJS v11 framework setup
 - Basic app module and bootstrap
 - Environment configuration template
 - npm scripts for development"
@@ -243,6 +256,7 @@ git commit -m "feat: initialize NestJS project with basic structure
 ### Task 2: Configure Pino Logger
 
 **Files:**
+
 - Create: `src/common/logger/logger.module.ts`
 - Create: `src/common/logger/logger.service.ts`
 - Modify: `src/main.ts`
@@ -251,6 +265,7 @@ git commit -m "feat: initialize NestJS project with basic structure
 **Step 1: Install Pino dependencies**
 
 Run:
+
 ```bash
 npm install pino@^8.16.0 pino-http@^8.5.0 nestjs-pino@^3.5.0
 npm install -D pino-pretty@^10.2.0
@@ -261,6 +276,7 @@ Expected: Dependencies installed
 **Step 2: Write logger service test**
 
 Create `src/common/logger/logger.service.spec.ts`:
+
 ```typescript
 import { Test, TestingModule } from '@nestjs/testing';
 import { LoggerModule } from 'nestjs-pino';
@@ -301,6 +317,7 @@ describe('PinoLogger', () => {
 **Step 3: Run test to verify it fails**
 
 Run:
+
 ```bash
 npm test -- logger.service.spec.ts
 ```
@@ -310,6 +327,7 @@ Expected: FAIL (module not found)
 **Step 4: Create logger configuration**
 
 Create `src/common/logger/logger.module.ts`:
+
 ```typescript
 import { Module } from '@nestjs/common';
 import { LoggerModule as PinoLoggerModule } from 'nestjs-pino';
@@ -353,6 +371,7 @@ export class LoggerModule {}
 **Step 5: Integrate logger into app**
 
 Update `src/app.module.ts`:
+
 ```typescript
 import { Module } from '@nestjs/common';
 import { LoggerModule } from './common/logger/logger.module';
@@ -366,6 +385,7 @@ export class AppModule {}
 ```
 
 Update `src/main.ts`:
+
 ```typescript
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
@@ -386,6 +406,7 @@ bootstrap();
 **Step 6: Run test to verify it passes**
 
 Run:
+
 ```bash
 npm test -- logger.service.spec.ts
 ```
@@ -395,6 +416,7 @@ Expected: PASS
 **Step 7: Test logger in development**
 
 Run:
+
 ```bash
 npm run start:dev
 ```
@@ -405,6 +427,7 @@ Press Ctrl+C to stop.
 **Step 8: Commit**
 
 Run:
+
 ```bash
 git add .
 git commit -m "feat: configure Pino structured logger
@@ -420,6 +443,7 @@ git commit -m "feat: configure Pino structured logger
 ### Task 3: Setup TypeORM with PostgreSQL
 
 **Files:**
+
 - Create: `src/config/database.config.ts`
 - Create: `src/config/typeorm.config.ts`
 - Modify: `src/app.module.ts`
@@ -428,6 +452,7 @@ git commit -m "feat: configure Pino structured logger
 **Step 1: Install TypeORM dependencies**
 
 Run:
+
 ```bash
 npm install @nestjs/typeorm@^10.0.0 typeorm@^0.3.17 pg@^8.11.3
 npm install -D @types/pg@^8.10.9
@@ -438,6 +463,7 @@ Expected: Dependencies installed
 **Step 2: Write database config test**
 
 Create `src/config/database.config.spec.ts`:
+
 ```typescript
 import { databaseConfig } from './database.config';
 
@@ -460,6 +486,7 @@ describe('DatabaseConfig', () => {
 **Step 3: Run test to verify it fails**
 
 Run:
+
 ```bash
 npm test -- database.config.spec.ts
 ```
@@ -469,6 +496,7 @@ Expected: FAIL (module not found)
 **Step 4: Create database configuration**
 
 Create `src/config/database.config.ts`:
+
 ```typescript
 import { TypeOrmModuleOptions } from '@nestjs/typeorm';
 
@@ -488,6 +516,7 @@ export const databaseConfig = (): TypeOrmModuleOptions => ({
 ```
 
 Create `src/config/typeorm.config.ts`:
+
 ```typescript
 import { DataSource } from 'typeorm';
 import { config } from 'dotenv';
@@ -510,6 +539,7 @@ export default new DataSource({
 **Step 5: Create Docker Compose for local development**
 
 Create `docker-compose.yml`:
+
 ```yaml
 version: '3.8'
 
@@ -522,11 +552,11 @@ services:
       POSTGRES_USER: cms
       POSTGRES_PASSWORD: cms_password
     ports:
-      - "5432:5432"
+      - '5432:5432'
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U cms"]
+      test: ['CMD-SHELL', 'pg_isready -U cms']
       interval: 10s
       timeout: 5s
       retries: 5
@@ -535,9 +565,9 @@ services:
     image: redis:7.4-alpine
     container_name: cms-redis
     ports:
-      - "6379:6379"
+      - '6379:6379'
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: ['CMD', 'redis-cli', 'ping']
       interval: 10s
       timeout: 5s
       retries: 5
@@ -546,13 +576,13 @@ services:
     image: rabbitmq:3.13-management-alpine
     container_name: cms-rabbitmq
     ports:
-      - "5672:5672"
-      - "15672:15672"
+      - '5672:5672'
+      - '15672:15672'
     environment:
       RABBITMQ_DEFAULT_USER: guest
       RABBITMQ_DEFAULT_PASS: guest
     healthcheck:
-      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      test: ['CMD', 'rabbitmq-diagnostics', 'ping']
       interval: 30s
       timeout: 10s
       retries: 5
@@ -563,13 +593,13 @@ services:
     environment:
       - discovery.type=single-node
       - xpack.security.enabled=false
-      - "ES_JAVA_OPTS=-Xms512m -Xmx512m"
+      - 'ES_JAVA_OPTS=-Xms512m -Xmx512m'
     ports:
-      - "9200:9200"
+      - '9200:9200'
     volumes:
       - es_data:/usr/share/elasticsearch/data
     healthcheck:
-      test: ["CMD-SHELL", "curl -f http://localhost:9200/_cluster/health || exit 1"]
+      test: ['CMD-SHELL', 'curl -f http://localhost:9200/_cluster/health || exit 1']
       interval: 30s
       timeout: 10s
       retries: 5
@@ -582,6 +612,7 @@ volumes:
 **Step 6: Integrate TypeORM into app**
 
 Update `src/app.module.ts`:
+
 ```typescript
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
@@ -589,10 +620,7 @@ import { LoggerModule } from './common/logger/logger.module';
 import { databaseConfig } from './config/database.config';
 
 @Module({
-  imports: [
-    LoggerModule,
-    TypeOrmModule.forRoot(databaseConfig()),
-  ],
+  imports: [LoggerModule, TypeOrmModule.forRoot(databaseConfig())],
   controllers: [],
   providers: [],
 })
@@ -602,6 +630,7 @@ export class AppModule {}
 **Step 7: Run test to verify it passes**
 
 Run:
+
 ```bash
 npm test -- database.config.spec.ts
 ```
@@ -611,6 +640,7 @@ Expected: PASS
 **Step 8: Start Docker services and test connection**
 
 Run:
+
 ```bash
 docker-compose up -d postgres redis
 docker-compose logs -f postgres
@@ -620,6 +650,7 @@ Wait for: "database system is ready to accept connections"
 Press Ctrl+C
 
 Run:
+
 ```bash
 npm run start:dev
 ```
@@ -630,6 +661,7 @@ Press Ctrl+C to stop.
 **Step 9: Commit**
 
 Run:
+
 ```bash
 git add .
 git commit -m "feat: setup TypeORM with PostgreSQL
@@ -646,6 +678,7 @@ git commit -m "feat: setup TypeORM with PostgreSQL
 ### Task 4: Create User Entity and Module
 
 **Files:**
+
 - Create: `src/modules/users/entities/user.entity.ts`
 - Create: `src/modules/users/users.module.ts`
 - Create: `src/modules/users/users.service.ts`
@@ -658,6 +691,7 @@ git commit -m "feat: setup TypeORM with PostgreSQL
 **Step 1: Write user entity test**
 
 Create `src/modules/users/entities/user.entity.spec.ts`:
+
 ```typescript
 import { User } from './user.entity';
 import { Role } from '../../../common/constants/roles.enum';
@@ -685,6 +719,7 @@ describe('User Entity', () => {
 **Step 2: Run test to verify it fails**
 
 Run:
+
 ```bash
 npm test -- user.entity.spec.ts
 ```
@@ -694,6 +729,7 @@ Expected: FAIL (entity not found)
 **Step 3: Create roles enum**
 
 Create `src/common/constants/roles.enum.ts`:
+
 ```typescript
 export enum Role {
   ADMIN = 'ADMIN',
@@ -705,6 +741,7 @@ export enum Role {
 **Step 4: Create user entity**
 
 Create `src/modules/users/entities/user.entity.ts`:
+
 ```typescript
 import {
   Entity,
@@ -761,6 +798,7 @@ export class User {
 **Step 5: Create DTOs**
 
 Create `src/modules/users/dto/create-user.dto.ts`:
+
 ```typescript
 import { IsEmail, IsEnum, IsNotEmpty, IsString, MinLength } from 'class-validator';
 import { Role } from '../../../common/constants/roles.enum';
@@ -789,6 +827,7 @@ export class CreateUserDto {
 ```
 
 Create `src/modules/users/dto/update-user.dto.ts`:
+
 ```typescript
 import { PartialType } from '@nestjs/mapped-types';
 import { CreateUserDto } from './create-user.dto';
@@ -804,6 +843,7 @@ export class UpdateUserDto extends PartialType(CreateUserDto) {
 **Step 6: Run test to verify it passes**
 
 Run:
+
 ```bash
 npm test -- user.entity.spec.ts
 ```
@@ -813,6 +853,7 @@ Expected: PASS
 **Step 7: Write users service test**
 
 Create `src/modules/users/users.service.spec.ts`:
+
 ```typescript
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
@@ -871,6 +912,7 @@ describe('UsersService', () => {
 **Step 8: Run test to verify it fails**
 
 Run:
+
 ```bash
 npm test -- users.service.spec.ts
 ```
@@ -880,6 +922,7 @@ Expected: FAIL (service not found)
 **Step 9: Create users service**
 
 Create `src/modules/users/users.service.ts`:
+
 ```typescript
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -944,6 +987,7 @@ export class UsersService {
 **Step 10: Install bcrypt**
 
 Run:
+
 ```bash
 npm install bcrypt@^5.1.1
 npm install -D @types/bcrypt@^5.0.2
@@ -954,6 +998,7 @@ Expected: Dependencies installed
 **Step 11: Create users module**
 
 Create `src/modules/users/users.module.ts`:
+
 ```typescript
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
@@ -971,6 +1016,7 @@ export class UsersModule {}
 **Step 12: Import users module into app**
 
 Update `src/app.module.ts`:
+
 ```typescript
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
@@ -979,11 +1025,7 @@ import { UsersModule } from './modules/users/users.module';
 import { databaseConfig } from './config/database.config';
 
 @Module({
-  imports: [
-    LoggerModule,
-    TypeOrmModule.forRoot(databaseConfig()),
-    UsersModule,
-  ],
+  imports: [LoggerModule, TypeOrmModule.forRoot(databaseConfig()), UsersModule],
   controllers: [],
   providers: [],
 })
@@ -993,6 +1035,7 @@ export class AppModule {}
 **Step 13: Run test to verify it passes**
 
 Run:
+
 ```bash
 npm test -- users.service.spec.ts
 ```
@@ -1002,6 +1045,7 @@ Expected: PASS
 **Step 14: Test database integration**
 
 Run:
+
 ```bash
 docker-compose up -d
 npm run start:dev
@@ -1013,6 +1057,7 @@ Press Ctrl+C to stop.
 **Step 15: Commit**
 
 Run:
+
 ```bash
 git add .
 git commit -m "feat: create user entity and service
@@ -1033,6 +1078,7 @@ git commit -m "feat: create user entity and service
 ### Task 5: Implement JWT Authentication
 
 **Files:**
+
 - Create: `src/modules/auth/auth.module.ts`
 - Create: `src/modules/auth/auth.service.ts`
 - Create: `src/modules/auth/auth.service.spec.ts`
@@ -1046,6 +1092,7 @@ git commit -m "feat: create user entity and service
 **Step 1: Install JWT dependencies**
 
 Run:
+
 ```bash
 npm install @nestjs/jwt@^10.2.0 @nestjs/passport@^10.0.3 passport@^0.7.0 passport-jwt@^4.0.1
 npm install -D @types/passport-jwt@^4.0.1
@@ -1056,6 +1103,7 @@ Expected: Dependencies installed
 **Step 2: Write auth service test**
 
 Create `src/modules/auth/auth.service.spec.ts`:
+
 ```typescript
 import { Test, TestingModule } from '@nestjs/testing';
 import { JwtService } from '@nestjs/jwt';
@@ -1129,9 +1177,9 @@ describe('AuthService', () => {
       mockUsersService.findByEmail.mockResolvedValue(user);
       (bcrypt.compare as jest.Mock).mockResolvedValue(false);
 
-      await expect(
-        service.validateUser('test@example.com', 'wrong_password'),
-      ).rejects.toThrow(UnauthorizedException);
+      await expect(service.validateUser('test@example.com', 'wrong_password')).rejects.toThrow(
+        UnauthorizedException,
+      );
     });
   });
 
@@ -1153,6 +1201,7 @@ describe('AuthService', () => {
 **Step 3: Run test to verify it fails**
 
 Run:
+
 ```bash
 npm test -- auth.service.spec.ts
 ```
@@ -1162,6 +1211,7 @@ Expected: FAIL (service not found)
 **Step 4: Create DTOs**
 
 Create `src/modules/auth/dto/login.dto.ts`:
+
 ```typescript
 import { IsEmail, IsNotEmpty, IsString } from 'class-validator';
 
@@ -1177,6 +1227,7 @@ export class LoginDto {
 ```
 
 Create `src/modules/auth/dto/auth-response.dto.ts`:
+
 ```typescript
 import { User } from '../../users/entities/user.entity';
 
@@ -1190,6 +1241,7 @@ export class AuthResponseDto {
 **Step 5: Create auth service**
 
 Create `src/modules/auth/auth.service.ts`:
+
 ```typescript
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
@@ -1257,6 +1309,7 @@ export class AuthService {
 **Step 6: Create JWT strategy**
 
 Create `src/modules/auth/strategies/jwt.strategy.ts`:
+
 ```typescript
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
@@ -1286,6 +1339,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
 **Step 7: Create JWT auth guard**
 
 Create `src/modules/auth/guards/jwt-auth.guard.ts`:
+
 ```typescript
 import { Injectable } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
@@ -1297,6 +1351,7 @@ export class JwtAuthGuard extends AuthGuard('jwt') {}
 **Step 8: Create auth controller**
 
 Create `src/modules/auth/auth.controller.ts`:
+
 ```typescript
 import { Controller, Post, Body, HttpCode, HttpStatus } from '@nestjs/common';
 import { AuthService } from './auth.service';
@@ -1310,10 +1365,7 @@ export class AuthController {
   @Post('login')
   @HttpCode(HttpStatus.OK)
   async login(@Body() loginDto: LoginDto): Promise<AuthResponseDto> {
-    const user = await this.authService.validateUser(
-      loginDto.email,
-      loginDto.password,
-    );
+    const user = await this.authService.validateUser(loginDto.email, loginDto.password);
     return this.authService.login(user);
   }
 }
@@ -1322,6 +1374,7 @@ export class AuthController {
 **Step 9: Create auth module**
 
 Create `src/modules/auth/auth.module.ts`:
+
 ```typescript
 import { Module } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
@@ -1350,6 +1403,7 @@ export class AuthModule {}
 **Step 10: Import auth module into app**
 
 Update `src/app.module.ts`:
+
 ```typescript
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
@@ -1359,12 +1413,7 @@ import { AuthModule } from './modules/auth/auth.module';
 import { databaseConfig } from './config/database.config';
 
 @Module({
-  imports: [
-    LoggerModule,
-    TypeOrmModule.forRoot(databaseConfig()),
-    UsersModule,
-    AuthModule,
-  ],
+  imports: [LoggerModule, TypeOrmModule.forRoot(databaseConfig()), UsersModule, AuthModule],
   controllers: [],
   providers: [],
 })
@@ -1374,6 +1423,7 @@ export class AppModule {}
 **Step 11: Run test to verify it passes**
 
 Run:
+
 ```bash
 npm test -- auth.service.spec.ts
 ```
@@ -1383,6 +1433,7 @@ Expected: PASS
 **Step 12: Add validation pipe globally**
 
 Update `src/main.ts`:
+
 ```typescript
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
@@ -1411,6 +1462,7 @@ bootstrap();
 ```
 
 Install validation dependencies:
+
 ```bash
 npm install class-validator@^0.14.0 class-transformer@^0.5.1
 ```
@@ -1418,11 +1470,13 @@ npm install class-validator@^0.14.0 class-transformer@^0.5.1
 **Step 13: Test authentication endpoint**
 
 Create `.env` file from `.env.example`:
+
 ```bash
 cp .env.example .env
 ```
 
 Start application:
+
 ```bash
 docker-compose up -d
 npm run start:dev
@@ -1433,6 +1487,7 @@ Expected: Application starts successfully
 **Step 14: Commit**
 
 Run:
+
 ```bash
 git add .
 git commit -m "feat: implement JWT authentication
@@ -1452,6 +1507,7 @@ git commit -m "feat: implement JWT authentication
 ### Task 6: Implement Role-Based Access Control (RBAC)
 
 **Files:**
+
 - Create: `src/modules/auth/guards/roles.guard.ts`
 - Create: `src/modules/auth/decorators/roles.decorator.ts`
 - Create: `src/modules/auth/decorators/current-user.decorator.ts`
@@ -1462,6 +1518,7 @@ git commit -m "feat: implement JWT authentication
 **Step 1: Write roles guard test**
 
 Create `src/modules/auth/guards/roles.guard.spec.ts`:
+
 ```typescript
 import { Reflector } from '@nestjs/core';
 import { ExecutionContext } from '@nestjs/common';
@@ -1523,6 +1580,7 @@ describe('RolesGuard', () => {
 **Step 2: Run test to verify it fails**
 
 Run:
+
 ```bash
 npm test -- roles.guard.spec.ts
 ```
@@ -1532,6 +1590,7 @@ Expected: FAIL (guard not found)
 **Step 3: Create roles decorator**
 
 Create `src/modules/auth/decorators/roles.decorator.ts`:
+
 ```typescript
 import { SetMetadata } from '@nestjs/common';
 import { Role } from '../../../common/constants/roles.enum';
@@ -1543,6 +1602,7 @@ export const Roles = (...roles: Role[]) => SetMetadata(ROLES_KEY, roles);
 **Step 4: Create current user decorator**
 
 Create `src/modules/auth/decorators/current-user.decorator.ts`:
+
 ```typescript
 import { createParamDecorator, ExecutionContext } from '@nestjs/common';
 import { User } from '../../users/entities/user.entity';
@@ -1559,6 +1619,7 @@ export const CurrentUser = createParamDecorator(
 **Step 5: Create roles guard**
 
 Create `src/modules/auth/guards/roles.guard.ts`:
+
 ```typescript
 import { Injectable, CanActivate, ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
@@ -1588,6 +1649,7 @@ export class RolesGuard implements CanActivate {
 **Step 6: Run test to verify it passes**
 
 Run:
+
 ```bash
 npm test -- roles.guard.spec.ts
 ```
@@ -1597,6 +1659,7 @@ Expected: PASS
 **Step 7: Create users controller with RBAC**
 
 Create `src/modules/users/users.controller.ts`:
+
 ```typescript
 import {
   Controller,
@@ -1672,10 +1735,7 @@ export class UsersController {
 
   @Patch(':id/role')
   @Roles(Role.ADMIN)
-  async changeRole(
-    @Param('id') id: string,
-    @Body('role') role: Role,
-  ) {
+  async changeRole(@Param('id') id: string, @Body('role') role: Role) {
     return this.usersService.update(id, { role });
   }
 }
@@ -1684,6 +1744,7 @@ export class UsersController {
 **Step 8: Update users module to export controller**
 
 Update `src/modules/users/users.module.ts`:
+
 ```typescript
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
@@ -1703,6 +1764,7 @@ export class UsersModule {}
 **Step 9: Test RBAC with API**
 
 Start application:
+
 ```bash
 npm run start:dev
 ```
@@ -1712,6 +1774,7 @@ Expected: Application starts successfully
 **Step 10: Commit**
 
 Run:
+
 ```bash
 git add .
 git commit -m "feat: implement role-based access control (RBAC)
@@ -1728,7 +1791,7 @@ git commit -m "feat: implement role-based access control (RBAC)
 
 ---
 
-*Due to length constraints, I'll provide the executive summary of remaining tasks. Each task follows the same TDD pattern: write test → run test (fail) → implement → run test (pass) → commit.*
+_Due to length constraints, I'll provide the executive summary of remaining tasks. Each task follows the same TDD pattern: write test → run test (fail) → implement → run test (pass) → commit._
 
 ## Remaining Tasks Summary
 
