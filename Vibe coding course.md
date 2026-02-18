@@ -27,6 +27,7 @@
 - pr-review-toolkit
 - code-review
 - superpowers
+- ralph-loop
 
 ## Code Safety & Quality Standards
 
